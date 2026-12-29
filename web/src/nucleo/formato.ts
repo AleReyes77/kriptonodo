@@ -27,6 +27,7 @@ export function nombreDe(d: string): string {
   const e = estado.ver();
   const mia = e.cuentas.find((c) => c.direccion.toLowerCase() === d.toLowerCase());
   if (mia) return mia.id === e.activa ? "Tú" : mia.nombre;
+  if (e.info && e.info.relevo.toLowerCase() === d.toLowerCase()) return "KriptoNodo";
   return e.info?.personas.find((p) => p.direccion.toLowerCase() === d.toLowerCase())?.nombre ?? corta(d);
 }
 

@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import puppeteer, { type Browser, type Page } from "puppeteer-core";
+import { LOTE } from "../../compartido/rpc.ts";
 
 const PUERTO = 5710;
 const SITIO = `http://localhost:${PUERTO}`;
@@ -115,6 +116,12 @@ test("la cadena no acepta órdenes de administración por la web", async () => {
   }
 });
 
+test("un grupo de lecturas demasiado grande se rechaza completo", async () => {
+  const lote = (n: number) => enviar("/rpc", Array.from({ length: n }, (_, id) => ({ jsonrpc: "2.0", id, method: "eth_chainId", params: [] })));
+  assert.equal(((await (await lote(LOTE)).json()) as unknown[]).length, LOTE);
+  assert.equal((await lote(LOTE + 1)).status, 400);
+});
+
 test("el revisor de sitios no se deja mandar a direcciones internas", async () => {
   for (const url of ["http://169.254.169.254/latest", "https://127.0.0.1/", "https://192.168.1.1/", "https://[::1]/", "file:///etc/passwd"]) {
     assert.equal((await enviar("/api/sello/revisar", { url })).status, 400, url);
@@ -171,6 +178,91 @@ test("cerrar la pestaña corta el pago por segundo", async () => {
   }
 });
 
+test("la reputación ganada da crédito y abre contenido desde otra cuenta", { timeout: 120_000 }, async () => {
+  const p = await persona();
+  const deMas = (t: string) => esperar(p, `${t} disponible`, "body");
+  const pagadas = async () => {
+    const { sucesos } = (await (await fetch(`${SITIO}/api/actividad?modulo=recompensas`)).json()) as { sucesos: { evento: string }[] };
+    return sucesos.filter((s) => s.evento === "RecompensaPagada").length;
+  };
+  /** Pulsa el botón de la tarjeta o fila que contiene ese texto. */
+  const pulsarEn = async (que: string, t: string) => {
+    const boton = await p
+      .waitForFunction(
+        (q, t) => [...document.querySelectorAll<HTMLElement>(`main ${q}`)].find((x) => x.innerText.includes(t))?.querySelector<HTMLButtonElement>("button.boton:not(:disabled)"),
+        { timeout: 15_000 },
+        que,
+        t,
+      )
+      .catch(async () => assert.fail(`No hay botón en «${t}». Pantalla:\n${await texto(p)}`));
+    await (boton as unknown as { click(): Promise<void> }).click();
+  };
+
+  // Sin historial no hay crédito.
+  await ir(p, "/credito");
+  await esperar(p, "Qué te falta");
+  assert.doesNotMatch(await texto(p, "main"), /\nPedir\n/);
+
+  for (let i = 0; i < 3; i++) {
+    const antes = await pagadas();
+    await ir(p, "/reputacion");
+    await esperar(p, "Tu historial");
+    await ir(p, "/recompensas");
+    await pulsar(p, "Presentar solución", "main");
+    await pulsar(p, "Hacer un Pull Request de práctica");
+    await p.waitForFunction(() => [...document.querySelectorAll<HTMLInputElement>("main input")].some((x) => /^\d+$/.test(x.value)));
+    await pulsar(p, "Comprobar y cobrar");
+    const limite = Date.now() + 20_000;
+    while ((await pagadas()) === antes) {
+      assert.ok(Date.now() < limite, "La recompensa no se pagó");
+      await new Promise((r) => setTimeout(r, 200));
+    }
+  }
+  await ir(p, "/reputacion");
+  for (const dentro of [1, 2]) {
+    await pulsar(p, "Entrar al grupo", "main");
+    await firmar(p);
+    await p.waitForFunction((n) => document.querySelector<HTMLElement>("main")!.innerText.split("Estás dentro").length > n, { timeout: 30_000 }, dentro);
+  }
+
+  // Desde aquí, una cuenta nueva que no tiene nada que ver con la del historial.
+  await ir(p, "/cuenta");
+  await pulsar(p, "Agregar otra cuenta");
+  await pulsar(p, "Crear en este navegador");
+  await deMas("$1,000.00");
+
+  await ir(p, "/credito");
+  await pulsarEn("tr", "Rosa");
+  await firmar(p);
+  await deMas("$1,090.00"); // Entran 120 y quedan 30 en garantía.
+  await pulsar(p, "Pagar $124.00", "main");
+  await firmar(p);
+  await deMas("$996.00");
+  await esperar(p, "Tus préstamos anteriores");
+
+  await ir(p, "/accesos");
+  await pulsarEn("article", "Cobrar sin que te queden debiendo");
+  await firmar(p);
+  await pulsar(p, "Firmar y abrir");
+  await esperar(p, "Igual a la del contrato");
+
+  // Con más acuerdos que los del inicio, el resumen sigue leyendo todo.
+  await ir(p, "");
+  await esperar(p, "Próximas fechas");
+  await p
+    .waitForFunction(() => !document.querySelector("main .cargando"), { timeout: 10_000 })
+    .catch(async () => assert.fail(`El resumen no terminó de cargar. Pantalla:\n${await texto(p)}`));
+
+  // La cuenta del historial ya no puede pedir: esa reputación quedó atada a la otra.
+  await ir(p, "/cuenta");
+  await pulsar(p, "Usar", "main ul.simple");
+  await deMas("$1,093.00");
+  await ir(p, "/credito");
+  await pulsarEn("tr", "Rosa");
+  await firmar(p);
+  await esperar(p, "con otra cuenta tuya", ".avisos");
+});
+
 test("una copia del sitio se delata y no puede mover dinero", async () => {
   const p = await persona(CLON);
   await esperar(p, "Copia falsa", "body");
@@ -179,4 +271,13 @@ test("una copia del sitio se delata y no puede mover dinero", async () => {
   await firmar(p);
   await esperar(p, "El contrato rechazó la firma", ".avisos");
   assert.match(await texto(p), /\$1,000\.00 disponible/);
+});
+
+test("una orden no nace vencida aunque el reloj de la página venga atrasado", async () => {
+  const p = await persona();
+  await escribir(p, "Monto", "5");
+  await enviar("/api/practica/tiempo", { segundos: 86_400 });
+  await pulsar(p, "Cargar");
+  await firmar(p);
+  await esperar(p, "$995.00 disponible", "body");
 });

@@ -16,11 +16,13 @@ It runs end to end on your computer with a simulated network and test money. You
 | **Offline payments** | Paying where there is no internet | A signed voucher goes from screen to screen as a QR code or text. It settles by itself when either side is back online |
 | **Pay per second** | Using a service without a subscription | You set a cap and sign the time you actually use. Closing or hiding the tab stops the charge and the rest goes back to you |
 | **Web integrity** | Cloned pages that steal signatures | Every signature carries the domain and the hash of the code. The contract rejects those that don't match the registry |
-| **Reputation** | Proving you keep your word without giving your identity | Zero-knowledge proof: you show you belong to the group of people who deliver, without saying which one you are |
+| **Reputation** | Proving you keep your word without giving your identity | Zero-knowledge proof: you show you belong to the group of people who deliver, without saying which one you are. There are two groups: people who deliver on time and active developers |
+| **Credit** | Borrowing without documents or a card | Someone deposits a loan and sets its terms. Whoever proves their reputation receives it instantly, from an account that doesn't say who they are. If they don't pay, they lose the collateral and it goes on record |
+| **Access** | Content and tools for those who earned it | The same proof opens a guide, a file or a tool for some days, with no sign-up and without the publisher knowing who came in |
 | **Savings circles** | Tandas and cuchubales where nobody can run off with the money | Everyone sees every contribution. In shielded mode, whoever collects early has what they still owe set aside |
 | **Bounties** | Small rewards for open source bugs | The first merged solution is paid instantly |
 
-All seven share one account, one balance and one history: what you deliver in one counts as reputation in the others.
+All nine share one account, one balance and one history: what you deliver in one counts as reputation in the others.
 
 ## Getting started
 
@@ -44,7 +46,7 @@ Port 5611 serves a fake copy of the site, so you can watch the contract reject i
 | Command | What it does |
 |---|---|
 | `npm start` | Builds and starts everything |
-| `npm test` | 46 contract tests |
+| `npm test` | 62 tests of the contracts and the protected content |
 | `npm run test:navegador` | Walks through the built system in Chrome or Edge |
 | `npm run typecheck` | Checks types |
 | `npm run ipfs` | Packs the site into `salida/kriptonodo.car` and computes its CID, without uploading it |

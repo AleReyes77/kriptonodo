@@ -5,6 +5,7 @@ import { dirname } from "node:path";
 import { createPublicClient, createWalletClient, formatEther, http, isAddress, type Address, type PublicClient } from "viem";
 import { nonceManager, privateKeyToAccount } from "viem/accounts";
 import { baseSepolia, polygonAmoy } from "viem/chains";
+import { FICHA_DEL_LECTOR } from "../compartido/accesos.ts";
 import { abis } from "../compartido/abis.ts";
 import { raizDe, type Manifiesto } from "../compartido/condiciones.ts";
 import { config } from "../servidor/config.ts";
@@ -59,6 +60,16 @@ const { request } = await publico.simulateContract({
   account: cuenta,
 });
 await publico.waitForTransactionReceipt({ hash: await billetera.writeContract(request as never) });
+
+// La herramienta que se abre con la prueba de desarrollo activo. Solo vale si la publica esta misma cuenta.
+const lector = await publico.simulateContract({
+  address: direcciones.accesos,
+  abi: abis.accesos,
+  functionName: "publicar",
+  args: [...FICHA_DEL_LECTOR],
+  account: cuenta,
+});
+await publico.waitForTransactionReceipt({ hash: await billetera.writeContract(lector.request as never) });
 
 mkdirSync(dirname(config.direcciones), { recursive: true });
 writeFileSync(config.direcciones, JSON.stringify({ bloque: String(bloque), direcciones }, null, 2) + "\n");

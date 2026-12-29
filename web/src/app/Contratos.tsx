@@ -12,13 +12,15 @@ const QUE: Record<Contrato, [string, string]> = {
   tandas: ["Tandas", "Guarda aportes y garantías, y entrega cada ronda a quien le toca."],
   recompensas: ["Recompensas", "Guarda el premio de cada error hasta que se fusiona la solución."],
   reputacion: ["Reputación", "Anota promesas cumplidas y acepta pruebas de conocimiento cero."],
+  credito: ["Crédito", "Guarda lo que se ofrece en préstamo y las garantías, y anota quién pagó a tiempo."],
+  accesos: ["Accesos", "Entrega pases con vencimiento a quien demuestra una reputación."],
   sello: ["Integridad web", "Registra el dominio y la huella del código de cada sitio."],
   fabrica: ["Fábrica de cuentas", "Crea la cuenta inteligente de cada persona a partir de su llave."],
   verificadores: ["Verificadores", "Define quién puede confirmar entregas y cuántas firmas hacen falta."],
   dolar: ["Dólar de prueba", "Moneda de práctica con seis decimales, como USDC."],
 };
 const ORDEN = Object.keys(QUE) as Contrato[];
-const CON_FONDOS = new Set<Contrato>(["tratos", "vales", "segundos", "tandas", "recompensas"]);
+const CON_FONDOS = new Set<Contrato>(["tratos", "vales", "segundos", "tandas", "recompensas", "credito"]);
 
 export function Contratos() {
   const info = estado.usar((e) => e.info)!;

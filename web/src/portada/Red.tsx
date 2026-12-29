@@ -11,6 +11,8 @@ const PASOS: Paso[] = [
   { ruta: "por-segundo", senal: "Pestaña cerrada en 04:12", de: "Navegador", sale: "$0.08", a: "por 252 segundos", llama: "PagoPorSegundo.cerrar" },
   { ruta: "integridad", senal: "Firma desde un sitio clonado", de: "Dominio falso", sale: "Rechazada", a: "no se mueve nada", llama: "SelloDeSitios.revisar", no: true },
   { ruta: "reputacion", senal: "Prueba: cumple a tiempo", de: "Anónimo", sale: "25% menos", a: "sin revelar quién es", llama: "Reputacion.aceptar" },
+  { ruta: "credito", senal: "Prueba: siempre paga", de: "Cuenta nueva", sale: "$120.00", a: "prestados al instante", llama: "Credito.pedir" },
+  { ruta: "accesos", senal: "Prueba: programa seguido", de: "Anónimo", sale: "Pase de 30 días", a: "a una guía reservada", llama: "Accesos.entrar" },
   { ruta: "tandas", senal: "Último aporte de la ronda", de: "Cinco personas", sale: "$300.00", a: "a quien le toca", llama: "Tandas.aportar" },
   { ruta: "recompensas", senal: "Solución fusionada", de: "Repositorio", sale: "$75.00", a: "a quien la escribió", llama: "Recompensas.pagar" },
 ];
@@ -18,7 +20,7 @@ const modulo = (r: string) => MODULOS.find((m) => m.ruta === r)!;
 const IDA = 900;
 const VUELTA = 900;
 
-/** Siete señales del mundo real llegan a un solo nodo, y el contrato decide qué se mueve. */
+/** Las señales del mundo real llegan a un solo nodo, y el contrato decide qué se mueve. */
 export function Red() {
   const caja = useRef<HTMLDivElement>(null);
   const trazos = useRef<SVGSVGElement>(null);

@@ -464,6 +464,31 @@
   margin: 0;
   text-align: right;
 }
+.reservado {
+  display: grid;
+  gap: 1.05rem;
+}
+.reservado ul {
+  transition: filter 0.5s var(--curva), opacity 0.5s;
+}
+.reservado:not(.abierto) ul {
+  filter: blur(7px);
+  opacity: 0.55;
+  user-select: none;
+}
+.reservado p {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--suave);
+  font-size: 0.875rem;
+}
+.reservado p svg {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  color: var(--m);
+}
 .demo .matriz :is(th, td) {
   padding: 0.32rem 0.2rem;
   background: none;

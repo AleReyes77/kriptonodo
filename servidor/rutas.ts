@@ -3,18 +3,22 @@ import { bodyLimit } from "hono/body-limit";
 import { decodeErrorResult, BaseError, isAddress, isHex, type Address, type Hex } from "viem";
 import { abis } from "../compartido/abis.ts";
 import { raizDe, sha256Hex, type Manifiesto } from "../compartido/condiciones.ts";
+import { LIMITE_RECURSO } from "../compartido/accesos.ts";
+import { LOTE } from "../compartido/rpc.ts";
 import { accesoValido, LIMITE_ARCHIVO, type Archivos } from "./archivos.ts";
 import { config, local } from "./config.ts";
 import { CURSO } from "./curso.ts";
 import type { Indice } from "./indice.ts";
 import type { Latidos } from "./latidos.ts";
+import { Lector } from "./lector.ts";
 import { practica } from "./practica.ts";
 import type { Red } from "./red.ts";
+import type { Recurso, Recursos } from "./recursos.ts";
 import { traer } from "./salida.ts";
 import type { Vecinos } from "./vecinos.ts";
 import type { Tramo, Trato, Verificador } from "./verificar.ts";
 
-type Piezas = { red: Red; verificador: Verificador; archivos: Archivos; latidos: Latidos; indice: Indice; vecinos?: Vecinos };
+type Piezas = { red: Red; verificador: Verificador; archivos: Archivos; latidos: Latidos; indice: Indice; recursos: Recursos; vecinos?: Vecinos };
 
 const METODOS = new Set([
   "eth_blockNumber", "eth_call", "eth_chainId", "eth_estimateGas", "eth_feeHistory", "eth_gasPrice",
@@ -86,8 +90,9 @@ function freno(tope: number) {
   };
 }
 
-export function rutas({ red, verificador, archivos, latidos, indice, vecinos }: Piezas): Hono {
+export function rutas({ red, verificador, archivos, latidos, indice, recursos, vecinos }: Piezas): Hono {
   const app = new Hono();
+  const lector = new Lector(red);
   const { dir } = red;
 
   app.onError((e, c) => {
@@ -109,7 +114,8 @@ export function rutas({ red, verificador, archivos, latidos, indice, vecinos }: 
     }
     if (c.req.method === "OPTIONS") {
       if (propio) {
-        c.header("access-control-allow-headers", "content-type, x-latido, x-vence, x-firma");
+        c.header("access-control-allow-headers", "content-type, x-latido, x-vence, x-firma, x-cuenta, x-nombre");
+        c.header("access-control-expose-headers", "x-nombre");
         c.header("access-control-allow-methods", "GET, POST, PUT");
       }
       return c.body(null, 204);
@@ -162,7 +168,11 @@ export function rutas({ red, verificador, archivos, latidos, indice, vecinos }: 
   app.post("/rpc", bodyLimit({ maxSize: 512 * 1024 }), freno(local ? 6000 : 900), async (c) => {
     const p = await c.req.json().catch(() => null);
     c.header("access-control-allow-origin", "*");
-    if (Array.isArray(p)) return json(c, await Promise.all(p.slice(0, 60).map(unRpc)));
+    if (Array.isArray(p)) {
+      // Se rechaza completo: si se recortara, quien pregunta esperaría respuestas que nunca llegan.
+      if (p.length > LOTE) return json(c, { error: `Máximo ${LOTE} lecturas por petición` }, 400);
+      return json(c, await Promise.all(p.map(unRpc)));
+    }
     if (!p || typeof p !== "object") return json(c, { error: "No se entendió el pedido" }, 400);
     return json(c, await unRpc(p));
   });
@@ -303,6 +313,79 @@ export function rutas({ red, verificador, archivos, latidos, indice, vecinos }: 
     return json(c, { evidencia, vence, firmas });
   });
 
+  // ——— Reputación ———
+
+  app.get("/api/reputacion/miembros/:nivel", freno(120), async (c) => {
+    await indice.repasar();
+    return json(c, { miembros: indice.miembros(Number(entero(c.req.param("nivel")))) });
+  });
+
+  app.get("/api/reputacion/promesas/:quien", freno(240), async (c) => {
+    await indice.repasar();
+    return json(c, { promesas: indice.promesasDe(direccion(c.req.param("quien"))).slice(-50).reverse() });
+  });
+
+  // ——— Accesos por reputación ———
+
+  /** Quien pide firma con su cuenta, y el contrato dice si esa cuenta tiene un pase vigente. */
+  const conPase = async (c: Context, soloAutor = false): Promise<[bigint, Recurso]> => {
+    const id = entero(c.req.param("id"));
+    const cuenta = direccion(c.req.header("x-cuenta"));
+    if (!(await recursos.firmado(id, cuenta, entero(c.req.header("x-vence")), hex(c.req.header("x-firma"))))) {
+      throw new Aviso("La firma no corresponde a este pedido. Intenta de nuevo.");
+    }
+    const r = await recursos.leer(id);
+    if (soloAutor && r.publica.toLowerCase() !== cuenta.toLowerCase()) throw new Aviso("Solo quien lo publicó puede subir el contenido");
+    if (!(await red.leer<boolean>("accesos", "puede", [id, cuenta]))) throw new Aviso("Tu cuenta no tiene un pase vigente para esto");
+    return [id, r];
+  };
+
+  /** Qué se puede abrir ya: un recurso existe en el contrato antes de que su autor suba el contenido. */
+  app.get("/api/accesos", freno(120), async (c) => {
+    const total = await red.leer<bigint>("accesos", "total");
+    const desde = total > 300n ? total - 299n : 1n;
+    const lista = await Promise.all(
+      Array.from({ length: Number(total - desde + 1n) }, async (_, i) => {
+        const id = desde + BigInt(i);
+        const r = await recursos.leer(id);
+        const lectorPropio = recursos.esLector(r);
+        const f = lectorPropio ? null : await recursos.ficha(id, r);
+        return { id, clase: lectorPropio ? "lector" : "archivo", listo: lectorPropio || f !== null, bytes: f?.bytes ?? 0 };
+      }),
+    );
+    return json(c, { lista });
+  });
+
+  app.put("/api/accesos/:id/contenido", freno(20), async (c) => {
+    const [id, r] = await conPase(c, true);
+    const datos = Buffer.from(await c.req.arrayBuffer());
+    if (datos.length === 0) throw new Aviso("El contenido llegó vacío");
+    if (datos.length > LIMITE_RECURSO) throw new Aviso("El contenido no puede pasar de 10 MB");
+    let nombre = "contenido";
+    try {
+      nombre = decodeURIComponent(c.req.header("x-nombre") ?? "").replace(/[\u0000-\u001f/\\]/g, "").slice(0, 120) || nombre;
+    } catch {
+      // un nombre ilegible no impide guardar el contenido
+    }
+    await recursos.subir(id, r, datos, nombre);
+    return json(c, { listo: true });
+  });
+
+  app.get("/api/accesos/:id/contenido", freno(60), async (c) => {
+    const { nombre, datos } = await recursos.bajar(...(await conPase(c)));
+    return c.body(new Uint8Array(datos), 200, {
+      "content-type": "application/octet-stream",
+      "cache-control": "no-store",
+      "x-nombre": encodeURIComponent(nombre),
+    });
+  });
+
+  app.post("/api/accesos/:id/lector", freno(60), async (c) => {
+    const [, r] = await conPase(c);
+    if (!recursos.esLector(r)) throw new Aviso("Ese acceso no es el del lector");
+    return json(c, await lector.leer(hex((await cuerpo(c)).dato)));
+  });
+
   // ——— Pago por segundo ———
 
   app.post("/api/segundos/:id/latido", freno(120), async (c) => {
@@ -412,7 +495,7 @@ export function rutas({ red, verificador, archivos, latidos, indice, vecinos }: 
     p.post("/tiempo", async (c) => {
       const s = Number(entero((await cuerpo(c)).segundos));
       if (s < 1 || s > 100 * 86_400) throw new Aviso("Elige entre un segundo y cien días");
-      await red.avanzar(s);
+      await vecinos.avanzar(s);
       return json(c, { desfase: red.desfase });
     });
     p.post("/api", async (c) => {

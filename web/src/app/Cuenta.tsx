@@ -136,7 +136,8 @@ export function MiCuenta() {
               </Accion>
             )}
           </div>
-          {c.tipo === "navegador" && datos?.llaves === 1n && (
+          {/* Casi siempre hay una sola: se muestra desde el inicio para que nada se mueva al cargar. */}
+          {c.tipo === "navegador" && (datos?.llaves ?? 1n) === 1n && (
             <p className="nota">Esta cuenta tiene una sola llave y vive en este navegador. Agrega una de respaldo para no perderla.</p>
           )}
           </div>

@@ -25,6 +25,8 @@
   --m-segundos: #e8508f;
   --m-sello: #1fa3b8;
   --m-reputacion: #8a93a6;
+  --m-credito: #a8a11a;
+  --m-accesos: #5aa9e6;
   --sombra: 0 20px 60px rgb(0 0 0 / 0.6);
   --letra: "Mona Sans Variable", system-ui, sans-serif;
   --mono: "JetBrains Mono Variable", ui-monospace, Consolas, monospace;
@@ -54,6 +56,8 @@
   --m-segundos: #d13a78;
   --m-sello: #0e7d8f;
   --m-reputacion: #5d6678;
+  --m-credito: #7a7f0e;
+  --m-accesos: #1a78b8;
   --sombra: 0 20px 60px rgb(20 20 40 / 0.16);
   color-scheme: light;
 }

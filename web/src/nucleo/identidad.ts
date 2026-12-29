@@ -1,9 +1,8 @@
 import type { Address } from "viem";
 import type { Prueba } from "../../../compartido/reputacion.ts";
-import { abis } from "../../../compartido/abis.ts";
 import { meter, sacar } from "./baul.ts";
 import { estado, useLectura } from "./estado.ts";
-import { dirDe, leer, publico } from "./red.ts";
+import { api, leer } from "./red.ts";
 
 // El motor de pruebas pesa: se carga cuando alguien lo necesita.
 const motor = () => import("../../../compartido/reputacion.ts");
@@ -39,17 +38,9 @@ export async function compromisoDe(d: Address): Promise<bigint> {
   return Identity.import(await secretoDe(d)).commitment;
 }
 
-export async function miembros(nivel: number): Promise<bigint[]> {
-  const { reconstruir } = await motor();
-  const e = await publico().getContractEvents({
-    address: dirDe("reputacion"),
-    abi: abis.reputacion,
-    fromBlock: BigInt(estado.ver().info!.desdeBloque),
-  });
-  return reconstruir(
-    e.filter((x) => (x.eventName === "EntroAlGrupo" || x.eventName === "SalioDelGrupo") && (x.args as { nivel?: number }).nivel === nivel) as never,
-  );
-}
+/** La lista la junta el servidor. Si mintiera, la prueba no pasaría: el contrato la compara con su propia raíz. */
+export const miembros = async (nivel: number): Promise<bigint[]> =>
+  (await api<{ miembros: string[] }>(`/reputacion/miembros/${nivel}`)).miembros.map(BigInt);
 
 /** Busca en todas las cuentas de este dispositivo una que esté en el grupo y tenga aquí su secreto. */
 async function miaEn(nivel: number): Promise<Address | null> {

@@ -10,7 +10,8 @@ contract Reputacion {
     enum Clase {
         Pago,
         Entrega,
-        Codigo
+        Codigo,
+        Prestamo
     }
 
     struct Historial {
@@ -18,21 +19,28 @@ contract Reputacion {
         uint32 rotas;
         uint32 personas;
         uint32 codigo;
+        uint64 ultimoCodigo;
     }
 
     uint8 public constant CUMPLIDOR = 0;
     uint8 public constant CONSTRUCTOR = 1;
     uint32 public constant CUMPLIDAS_MINIMAS = 3;
     uint32 public constant PERSONAS_MINIMAS = 2;
+    /// @notice «Activo» quiere decir que entregó código dentro de este tiempo.
+    uint256 public constant ACTIVIDAD = 180 days;
 
     ISemaphore public immutable SEMAFORO;
     address private immutable CREADOR;
 
     uint256[2] public grupos;
+    /// @notice Cuánta gente hay hoy en cada grupo. El árbol no sirve para contarla: guarda el hueco de quien sale.
+    uint256[2] public tamano;
     mapping(address => Historial) private _historial;
     mapping(address => mapping(address => bool)) private _yaTrataron;
     mapping(address => bool) public esModulo;
     mapping(uint8 nivel => mapping(address => uint256)) public compromisoDe;
+    /// @notice Cada cuenta usa siempre la misma identidad: si no, tendría una reputación por cada grupo.
+    mapping(address => uint256) public identidadDe;
     mapping(uint8 nivel => mapping(uint256 => bool)) public anuladorUsado;
     bool public conectada;
 
@@ -51,6 +59,7 @@ contract Reputacion {
     error PruebaRepetida();
     error PruebaInvalida();
     error NivelDesconocido();
+    error OtraIdentidad();
 
     constructor(ISemaphore semaforo) {
         SEMAFORO = semaforo;
@@ -75,7 +84,10 @@ contract Reputacion {
         if (cumplida) {
             if (quien == conQuien) return;
             ++h.cumplidas;
-            if (clase == Clase.Codigo) ++h.codigo;
+            if (clase == Clase.Codigo) {
+                ++h.codigo;
+                h.ultimoCodigo = uint64(block.timestamp);
+            }
             if (!_yaTrataron[quien][conQuien]) {
                 _yaTrataron[quien][conQuien] = true;
                 ++h.personas;
@@ -95,7 +107,7 @@ contract Reputacion {
         if (nivel == CUMPLIDOR) {
             return h.rotas == 0 && h.cumplidas >= CUMPLIDAS_MINIMAS && h.personas >= PERSONAS_MINIMAS;
         }
-        if (nivel == CONSTRUCTOR) return h.codigo >= 1;
+        if (nivel == CONSTRUCTOR) return h.codigo != 0 && block.timestamp <= h.ultimoCodigo + ACTIVIDAD;
         revert NivelDesconocido();
     }
 
@@ -103,7 +115,11 @@ contract Reputacion {
     function entrar(uint8 nivel, uint256 compromiso) external {
         if (!alcanza(nivel, msg.sender)) revert NoCumpleLosRequisitos();
         if (compromisoDe[nivel][msg.sender] != 0) revert YaEstaEnElGrupo();
+        uint256 identidad = identidadDe[msg.sender];
+        if (identidad == 0) identidadDe[msg.sender] = compromiso;
+        else if (identidad != compromiso) revert OtraIdentidad();
         compromisoDe[nivel][msg.sender] = compromiso;
+        ++tamano[nivel];
         SEMAFORO.addMember(grupos[nivel], compromiso);
         emit EntroAlGrupo(nivel, compromiso);
     }
@@ -113,8 +129,9 @@ contract Reputacion {
         uint256 compromiso = compromisoDe[nivel][quien];
         if (compromiso == 0 || compromiso == type(uint256).max) revert NoEstaEnElGrupo();
         if (alcanza(nivel, quien)) revert SigueCumpliendo();
-        // Queda marcado para que no pueda volver a entrar con otra identidad.
-        compromisoDe[nivel][quien] = type(uint256).max;
+        // Una promesa rota no se borra. Quien solo dejó de programar puede volver cuando entregue de nuevo.
+        compromisoDe[nivel][quien] = nivel == CUMPLIDOR ? type(uint256).max : 0;
+        --tamano[nivel];
         SEMAFORO.removeMember(grupos[nivel], compromiso, hermanos);
         emit SalioDelGrupo(nivel, compromiso);
     }
@@ -129,18 +146,21 @@ contract Reputacion {
         ISemaphore.SemaphoreProof calldata prueba
     ) external {
         if (!esModulo[msg.sender]) revert NoAutorizado();
-        if (nivel > CONSTRUCTOR) revert NivelDesconocido();
-        if (prueba.scope != alcance || prueba.message != uint256(uint160(portador))) revert PruebaAjena();
-        if (anuladorUsado[nivel][prueba.nullifier]) revert PruebaRepetida();
-        if (!SEMAFORO.verifyProof(grupos[nivel], prueba)) revert PruebaInvalida();
+        if (nivel <= CONSTRUCTOR && anuladorUsado[nivel][prueba.nullifier]) revert PruebaRepetida();
+        verificar(nivel, alcance, portador, prueba);
         anuladorUsado[nivel][prueba.nullifier] = true;
         emit PruebaAceptada(nivel, alcance, prueba.nullifier);
     }
 
-    function tamano(uint8 nivel) external view returns (uint256) {
-        (bool bien, bytes memory r) = address(SEMAFORO).staticcall(
-            abi.encodeWithSignature("getMerkleTreeSize(uint256)", grupos[nivel])
-        );
-        return bien ? abi.decode(r, (uint256)) : 0;
+    /// @notice Comprueba sin gastar, para quien lleva su propia cuenta de los anuladores.
+    function verificar(
+        uint8 nivel,
+        uint256 alcance,
+        address portador,
+        ISemaphore.SemaphoreProof calldata prueba
+    ) public view {
+        if (nivel > CONSTRUCTOR) revert NivelDesconocido();
+        if (prueba.scope != alcance || prueba.message != uint256(uint160(portador))) revert PruebaAjena();
+        if (!SEMAFORO.verifyProof(grupos[nivel], prueba)) revert PruebaInvalida();
     }
 }

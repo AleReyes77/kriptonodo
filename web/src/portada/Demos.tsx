@@ -1,4 +1,4 @@
-import { Check, CircleX, FileLock2, GitMerge, GitPullRequest, Globe, ShieldCheck, Wallet, Wifi, WifiOff } from "lucide-react";
+import { Check, CircleX, FileLock2, GitMerge, GitPullRequest, Globe, LockKeyhole, LockKeyholeOpen, ShieldCheck, Wallet, Wifi, WifiOff } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Avatar, Estado, Interruptor, Qr, Riel, type Parte } from "../piezas/piezas.tsx";
 
@@ -208,6 +208,70 @@ export function DemoReputacion() {
       </dl>
       <button className="boton chico" onClick={() => setN(n ? 0 : 1)}>
         {n ? "Repetir" : "Presentar la prueba"}
+      </button>
+    </div>
+  );
+}
+
+export function DemoCredito() {
+  const [fin, setFin] = useState<"" | "paga" | "falla">("");
+  const filas: [string, string, string, string][] = [
+    ["Recibe quien prestó", "Todavía nada", "$124.00", "$30.00 de la garantía"],
+    ["Garantía de $30.00", "Guardada en el contrato", "Vuelve a quien pidió", "Pasa a quien prestó"],
+    ["Historial de la cuenta", "Un préstamo abierto", "Una promesa cumplida", "Una promesa rota"],
+    ["Pedir otro préstamo", "Al terminar este", "Cuando quiera", "Solo si salda la deuda"],
+  ];
+  return (
+    <div className="demo">
+      <header>
+        <strong>Préstamo de $120.00</strong>
+        <span>30 días, $4.00 de cargo</span>
+      </header>
+      <Riel grueso partes={fin === "falla" ? [{ monto: usd(30), estado: "pagado" }, { monto: usd(94), estado: "bajo" }] : [{ monto: usd(124), estado: fin ? "pagado" : "bajo" }]} />
+      <dl className="ve" role="status">
+        {filas.map(([que, antes, paga, falla]) => (
+          <div key={que}>
+            <dt>{que}</dt>
+            <dd>{fin === "paga" ? paga : fin === "falla" ? falla : antes}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="acciones">
+        <button className="boton chico" onClick={() => setFin("paga")}>
+          Pagar a tiempo
+        </button>
+        <button className="boton claro chico" onClick={() => setFin("falla")}>
+          Dejar que venza
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function DemoAcceso() {
+  const [abierto, setAbierto] = useState(false);
+  return (
+    <div className="demo">
+      <header>
+        <strong>Pruebas para contratos de pago</strong>
+        <span>Para desarrollo activo</span>
+      </header>
+      <div className={`reservado ${abierto ? "abierto" : ""}`}>
+        <ul aria-hidden={!abierto}>
+          {["Cobrar dos veces con la misma firma", "Reintentar cuando quien cobra rechaza el dinero", "Cerrar justo en el segundo del plazo"].map((t) => (
+            <li key={t}>
+              <Check />
+              <span>{t}</span>
+            </li>
+          ))}
+        </ul>
+        <p role="status">
+          {abierto ? <LockKeyholeOpen /> : <LockKeyhole />}
+          {abierto ? "Abierto durante 30 días. Quien publicó ve una cuenta, no a la persona." : "Se abre con una prueba, sin correo ni tarjeta."}
+        </p>
+      </div>
+      <button className="boton chico" onClick={() => setAbierto(!abierto)}>
+        {abierto ? "Repetir" : "Demostrar que programo"}
       </button>
     </div>
   );

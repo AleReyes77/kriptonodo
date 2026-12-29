@@ -64,7 +64,7 @@ export async function montar(verificadores = 1, minimo = 1) {
   const fondear = async (...quienes: number[]) => {
     for (const i of quienes) {
       await hacer(i, "dolar", "pedir", [cuentas[i]]);
-      for (const c of ["tratos", "vales", "segundos", "recompensas", "tandas"] as const) {
+      for (const c of ["tratos", "vales", "segundos", "recompensas", "tandas", "credito"] as const) {
         await hacer(i, "dolar", "approve", [dir[c], 2n ** 255n]);
       }
     }

@@ -1,5 +1,6 @@
 import { createPublicClient, defineChain, http, type Abi, type Address, type Chain, type Hex, type PublicClient } from "viem";
 import { abis } from "../../../compartido/abis.ts";
+import { LOTE } from "../../../compartido/rpc.ts";
 import { estado, latir } from "./estado.ts";
 
 export type Contrato = Exclude<keyof typeof abis, "errores" | "cuenta">;
@@ -71,7 +72,7 @@ function preparar(info: Info) {
     nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
     rpcUrls: { default: { http: [direccionRpc()] } },
   });
-  cliente = createPublicClient({ chain: cadena, transport: http(direccionRpc(), { batch: { wait: 8 }, retryCount: 1 }) });
+  cliente = createPublicClient({ chain: cadena, transport: http(direccionRpc(), { batch: { wait: 8, batchSize: LOTE }, retryCount: 1 }) });
   clienteDe = info.genesis;
 }
 
@@ -113,6 +114,13 @@ export const dirDe = (contrato: Contrato) => estado.ver().info!.direcciones[cont
 
 /** Hora de la red. En la simulada puede ir adelantada. */
 export const ahora = () => Math.floor(Date.now() / 1000) + (estado.ver().info?.desfase ?? 0);
+
+/** La hora según el último bloque, para lo que se firma con plazo: el reloj del dispositivo puede estar mal puesto. */
+export async function horaDeLaRed(): Promise<number> {
+  const bloque = Number((await publico().getBlock()).timestamp);
+  // La red simulada solo crea bloques cuando pasa algo, así que el último puede ser viejo.
+  return estado.ver().info?.local ? Math.max(bloque, ahora()) : bloque;
+}
 
 /** Lee del 1 al `total` de una colección, de lo más nuevo a lo más viejo. */
 export async function leerTodos<T>(contrato: Contrato, total: string, ver: string, tope = 60): Promise<{ id: bigint; v: T }[]> {

@@ -556,7 +556,7 @@ main {
   background: var(--panel-2);
   animation: respira 1.2s ease-in-out infinite alternate;
 }
-.cargando i:nth-child(2n) {
+.cargando i:nth-of-type(2n) {
   animation-delay: 0.2s;
 }
 @keyframes respira {
@@ -656,7 +656,8 @@ td small {
   gap: 0.4rem;
   min-width: 0;
 }
-.campo label {
+.campo label,
+.campo .rotulo {
   font-size: 0.875rem;
   font-weight: 540;
 }
@@ -1740,7 +1741,7 @@ dialog {
 .separado {
   margin-top: 1rem;
 }
-p.separado:first-of-type {
+p.separado:has(+ form, + .formulario) {
   margin-bottom: 0.9rem;
   margin-top: 0;
 }
@@ -1807,6 +1808,76 @@ button.fila {
 }
 .estado {
   white-space: normal;
+}
+:is(.campo, .formulario) > .opciones {
+  justify-self: start;
+}
+.sin-corte {
+  white-space: nowrap;
+}
+
+/* ——— Reputación, crédito y accesos ——— */
+.usos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.usos a {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: 100%;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  text-decoration: none;
+}
+.usos a:hover {
+  border-color: var(--linea-2);
+}
+.usos strong,
+.usos small {
+  display: block;
+  line-height: 1.35;
+}
+.usos small {
+  color: var(--suave);
+}
+.lectura > * {
+  max-width: 42rem;
+}
+.lectura > * + * {
+  margin-top: 1rem;
+}
+.lectura > h2 {
+  font-size: 1.4rem;
+}
+.lectura > h3 {
+  margin-top: 1.8rem;
+}
+.lectura ul {
+  display: grid;
+  gap: 0.45rem;
+  padding-left: 1.1rem;
+}
+.lectura pre {
+  max-width: none;
+}
+.llamada .llamada {
+  margin-top: 1rem;
+  padding: 0.2rem 0 0 1.1rem;
+  border-left: 2px solid var(--linea-2);
+}
+.llamada h3 {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 560px) {
+  .usos {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 @media (max-width: 860px) {
   .servicio,

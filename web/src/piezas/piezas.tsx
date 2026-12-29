@@ -143,13 +143,21 @@ export function Vacio({ titulo, children }: { titulo: string; children?: ReactNo
 }
 
 /** Mientras llega el primer dato, el hueco ya tiene la forma de lo que viene. */
-export const Cargando = ({ filas = 4 }: { filas?: number }) => (
-  <div className="cargando" role="status" aria-label="Leyendo la red">
-    {Array.from({ length: filas }, (_, i) => (
-      <i key={i} />
-    ))}
-  </div>
-);
+export function Cargando({ filas = 4 }: { filas?: number }) {
+  const [tarda, setTarda] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setTarda(true), 8000);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <div className="cargando" role="status" aria-label="Leyendo la red">
+      {tarda && <p className="nota">La red no ha respondido. Se vuelve a intentar cada pocos segundos.</p>}
+      {Array.from({ length: filas }, (_, i) => (
+        <i key={i} />
+      ))}
+    </div>
+  );
+}
 
 export function Lineas({ datos }: { datos: [string, ReactNode][] }) {
   return (

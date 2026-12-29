@@ -1,17 +1,17 @@
 // Lo que un usuario tiene en KriptoNodo y lo que le toca hacer, leído directo de los contratos.
-import type { Recompensa, Tanda, Trato } from "../app/tipos.ts";
+import { VENCE_CON_GRACIA, type Oferta, type Prestamo, type Recompensa, type Tanda, type Trato } from "../app/tipos.ts";
 import { PULL_REQUEST, API, ARCHIVO } from "../../../compartido/condiciones.ts";
 import type { Parte } from "../piezas/piezas.tsx";
 import { useCuenta, useLectura } from "./estado.ts";
-import { cuando, igual } from "./formato.ts";
-import { leer, leerTodos } from "./red.ts";
+import { cuando, dinero, igual } from "./formato.ts";
+import { ahora, leer, leerTodos } from "./red.ts";
 import { vales } from "./vales.ts";
 
 export type Pendiente = { clave: string; ruta: string; color: string; que: string; de: string };
 export type Posicion = {
   clave: string;
   ruta: string;
-  contrato: "tratos" | "tandas" | "recompensas";
+  contrato: "tratos" | "tandas" | "recompensas" | "credito";
   titulo: string;
   con: string[];
   partes: Parte[];
@@ -29,10 +29,12 @@ const ESTADO_TRATO = ["Por aceptar", "En marcha", "Terminado", "Cancelado"];
 
 /** Todas las posiciones del sistema, o solo las de una persona. */
 export async function leerPosiciones(yo?: string): Promise<Posicion[]> {
-  const [tratos, tandas, recompensas] = await Promise.all([
+  const [tratos, tandas, recompensas, ofertas, prestamos] = await Promise.all([
     leerTodos<Trato>("tratos", "total", "ver"),
     leerTodos<Tanda>("tandas", "total", "ver"),
     leerTodos<Recompensa>("recompensas", "total", "ver"),
+    leerTodos<Oferta>("credito", "totalOfertas", "verOferta"),
+    leerTodos<Prestamo>("credito", "totalPrestamos", "verPrestamo"),
   ]);
   const lista: Posicion[] = [];
   for (const { id, v } of tratos) {
@@ -99,6 +101,45 @@ export async function leerPosiciones(yo?: string): Promise<Posicion[]> {
       vence: abierta ? v.vence : undefined,
     });
   }
+  for (const { id, v } of ofertas) {
+    const queda = v.monto * BigInt(v.disponibles);
+    if (queda === 0n || (yo && !igual(v.presta, yo))) continue;
+    lista.push({
+      clave: `o${id}`,
+      ruta: "credito",
+      contrato: "credito",
+      titulo: v.nota || "Oferta de crédito",
+      con: [v.presta],
+      partes: [{ monto: queda, estado: "bajo" }],
+      total: queda,
+      mio: yo ? queda : 0n,
+      estado: v.disponibles === 1 ? "Queda 1 préstamo" : `Quedan ${v.disponibles} préstamos`,
+      abierta: true,
+    });
+  }
+  for (const { id, v } of prestamos) {
+    const debo = igual(v.debe, yo);
+    if (yo && !debo && !igual(v.presta, yo)) continue;
+    const activo = v.estado === 0;
+    const vencible = activo && ahora() > VENCE_CON_GRACIA(v.vence);
+    lista.push({
+      clave: `c${id}`,
+      ruta: "credito",
+      contrato: "credito",
+      titulo: `Préstamo de ${dinero(v.monto)}`,
+      con: yo ? [debo ? v.presta : v.debe] : [v.presta, v.debe],
+      partes: [
+        { monto: v.pagado, estado: "pagado" },
+        { monto: v.total - v.pagado, estado: "bajo" },
+      ],
+      total: v.total,
+      mio: debo ? v.garantia : 0n,
+      estado: ["En plazo", "Pagado", "Vencido", "Saldado"][v.estado],
+      abierta: activo || v.estado === 2,
+      vence: activo ? v.vence : undefined,
+      toca: debo && v.estado === 2 ? "Pagar lo que falta" : debo && activo ? `Pagar ${cuando(v.vence)}` : vencible && yo ? "Marcar que no pagó" : undefined,
+    });
+  }
   return lista;
 }
 
@@ -110,12 +151,15 @@ export function usePendientes(): Pendiente[] {
   const c = useCuenta();
   const { datos } = usePosiciones(c?.direccion ?? "nadie");
   const lista = vales.usar((v) => v.lista);
-  const porRetirar = useLectura(`por-retirar-${c?.id}`, () => leer<bigint>("tandas", "porRetirar", [c!.direccion])).datos ?? 0n;
+  const [enTandas, enCredito] = useLectura(`por-retirar-${c?.id}`, () =>
+    Promise.all((["tandas", "credito"] as const).map((m) => leer<bigint>(m, "porRetirar", [c!.direccion]))),
+  ).datos ?? [0n, 0n];
   if (!c) return [];
-  const colores = { tratos: "--m-tratos", tandas: "--m-tandas", recompensas: "--m-recompensas" };
+  const colores = { tratos: "--m-tratos", tandas: "--m-tandas", recompensas: "--m-recompensas", credito: "--m-credito" };
   return [
     ...(datos ?? []).filter((p) => p.toca).map((p) => ({ clave: p.clave, ruta: p.ruta, color: colores[p.contrato], que: p.toca!, de: p.titulo })),
-    ...(porRetirar > 0n ? [{ clave: "retiro", ruta: "tandas", color: "--m-tandas", que: "Retirar lo pendiente", de: "Tandas" }] : []),
+    ...(enTandas > 0n ? [{ clave: "retiro", ruta: "tandas", color: "--m-tandas", que: "Retirar lo pendiente", de: "Tandas" }] : []),
+    ...(enCredito > 0n ? [{ clave: "retiro-credito", ruta: "credito", color: "--m-credito", que: "Retirar lo pendiente", de: "Crédito" }] : []),
     ...lista
       .filter((g) => g.lado === "recibido" && igual(g.vale.para, c.direccion) && g.estado === "sin-fondos")
       .map((g) => ({ clave: g.id, ruta: "sin-conexion", color: "--m-vales", que: "Cobrar lo que haya", de: g.vale.nota || "Vale sin fondos" })),

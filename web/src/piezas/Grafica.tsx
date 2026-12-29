@@ -10,6 +10,7 @@ export const CAPAS: { m: ModuloConFondos; nombre: string }[] = [
   { m: "vales", nombre: "Sin conexión" },
   { m: "recompensas", nombre: "Recompensas" },
   { m: "segundos", nombre: "Por segundo" },
+  { m: "credito", nombre: "Crédito" },
 ];
 const DIAS = 30;
 const DIA = 86_400;

@@ -22,7 +22,7 @@ export function Resumen() {
   });
   const total = a ? CAPAS.reduce((s, x) => s + BigInt(a.fondos[x.m]), 0n) : 0n;
   const suma = (m: string) => (mias ?? []).filter((p) => p.contrato === m).reduce((s, p) => s + p.mio, 0n);
-  const mioEn: Record<string, bigint> = { tratos: suma("tratos"), tandas: suma("tandas"), recompensas: suma("recompensas"), vales: mio?.bolsa ?? 0n };
+  const mioEn: Record<string, bigint> = { tratos: suma("tratos"), tandas: suma("tandas"), recompensas: suma("recompensas"), credito: suma("credito"), vales: mio?.bolsa ?? 0n };
   const amarrado = Object.values(mioEn).reduce((s, v) => s + v, 0n);
 
   const propias = c && mias?.length ? mias : null;
@@ -54,7 +54,7 @@ export function Resumen() {
         <div>
           <span>{c ? "Tu saldo" : "Bajo contrato"}</span>
           <strong>{c ? (mio ? dinero(mio.saldo) : "…") : a ? dinero(total) : "…"}</strong>
-          <small>{c ? "Disponible para usar" : "En los siete módulos"}</small>
+          <small>{c ? "Disponible para usar" : "En los nueve módulos"}</small>
         </div>
         <div>
           <span>{c ? "Tuyo bajo contrato" : "Operaciones"}</span>

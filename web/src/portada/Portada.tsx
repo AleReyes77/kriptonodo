@@ -7,7 +7,7 @@ import { dinero } from "../nucleo/formato.ts";
 import { Balance, CAPAS, Leyenda } from "../piezas/Grafica.tsx";
 import { Marca } from "../piezas/Marca.tsx";
 import { Estado } from "../piezas/piezas.tsx";
-import { DemoEscrow, DemoRecompensa, DemoReputacion, DemoSegundo, DemoSitio, DemoTanda, DemoVale } from "./Demos.tsx";
+import { DemoAcceso, DemoCredito, DemoEscrow, DemoRecompensa, DemoReputacion, DemoSegundo, DemoSitio, DemoTanda, DemoVale } from "./Demos.tsx";
 import { Red } from "./Red.tsx";
 import "./portada.css";
 
@@ -34,8 +34,18 @@ const DETALLE: Record<string, { titulo: string; texto: string; Demo: () => React
   },
   reputacion: {
     titulo: "Reputación sin entregar documentos",
-    texto: "Demuestra que siempre pagas a tiempo o que eres desarrollador activo con una prueba de conocimiento cero. Desbloquea descuentos y grupos sin revelar tu saldo ni tu identidad.",
+    texto: "Demuestra que siempre pagas a tiempo o que eres desarrollador activo con una prueba de conocimiento cero. Con ella consigues crédito, contenido, descuentos y grupos sin revelar tu saldo ni tu identidad.",
     Demo: DemoReputacion,
+  },
+  credito: {
+    titulo: "Crédito para quien cumple",
+    texto: "Alguien deposita un préstamo y pone el cargo, el plazo y la garantía. Quien demuestra que cumple lo recibe al instante, sin documentos ni entrevista. Si no paga, pierde la garantía y queda anotado.",
+    Demo: DemoCredito,
+  },
+  accesos: {
+    titulo: "Contenido que se abre con hechos",
+    texto: "Una guía, una plantilla o una herramienta reservada para quien cumple o para quien programa. El pase dura unos días y nadie sabe cuál miembro del grupo entró.",
+    Demo: DemoAcceso,
   },
   tandas: {
     titulo: "Tandas y cuchubales auditables",
@@ -185,7 +195,7 @@ export function Portada({ abrir }: { abrir: (ruta: string) => void }) {
         <section className="cierre-final">
           <Marca tam={72} />
           <h2>Pruébalo con dinero de prueba.</h2>
-          <p>Crea una cuenta con tu huella o en este navegador. Recibes mil dólares de práctica y recorres los siete módulos.</p>
+          <p>Crea una cuenta con tu huella o en este navegador. Recibes mil dólares de práctica y recorres los nueve módulos.</p>
           <a className="boton" href="#/app" onClick={ir("/app")}>
             Abrir la consola
           </a>
@@ -212,7 +222,7 @@ function Modulos({ ir }: { ir: (r: string) => (e: React.MouseEvent) => void }) {
   return (
     <section className="modulos" id="modulos">
       <nav aria-label="Módulos">
-        <h2>Siete módulos, un solo sistema</h2>
+        <h2>Nueve módulos, un solo sistema</h2>
         <ul>
           {MODULOS.map((m) => (
             <li key={m.ruta} style={colorDe(m.color)}>
@@ -301,7 +311,7 @@ const PARTES: [string, string, string, string][] = [
   ["Equipo de KriptoNodo", "No", "No", "Publicar versiones del sitio y detenerlo en una emergencia. Mientras esté detenido, las cuentas con llave no firman."],
   ["Servidor que paga el gas", "No", "No", "Enviar a la red lo que ya firmaste. Si se apaga, cualquiera puede enviarlo en su lugar."],
   ["Verificadores, dos de tres", "En parte", "No", "Dar por buena una entrega. En un escrow solo pueden pagar a la persona acordada; en una recompensa, señalan a quien la ganó."],
-  ["La otra persona", "No", "No", "Cumplir y cobrar. Si no cumple a tiempo, recuperas lo que quedó."],
+  ["La otra persona", "No", "No", "Cumplir y cobrar. Si no cumple a tiempo, recuperas lo que quedó. En un préstamo sin garantía completa, lo que falte se puede perder."],
 ];
 
 const RUTA: [string, string, string][] = [
