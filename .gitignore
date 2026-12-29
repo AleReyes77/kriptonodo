@@ -1,0 +1,10 @@
+node_modules/
+dist/
+artefactos/
+cache/
+data/
+salida/
+web/public/circuito/
+.env
+*.log
+.DS_Store

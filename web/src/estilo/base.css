@@ -1,0 +1,222 @@
+@import "@fontsource-variable/mona-sans/standard.css";
+@import "@fontsource-variable/jetbrains-mono/wght.css";
+
+:root {
+  --fondo: #0a0a0b;
+  --lateral: #161618;
+  --panel: #0e0e10;
+  --panel-2: #1b1b1e;
+  --panel-3: #28282c;
+  --linea: #27272b;
+  --linea-2: #3d3d43;
+  --texto: #fafafa;
+  --suave: #a3a3ad;
+  --marca: #2f66f5;
+  --marca-alta: #4a7dff;
+  --marca-texto: #8fb1ff;
+  --bien: #3ecf8e;
+  --mal: #ff7a7a;
+  --espera: #f0b453;
+  /* Un color por módulo, siempre el mismo: en la gráfica, en los iconos y en los rieles. */
+  --m-tratos: #3b7bff;
+  --m-tandas: #17a673;
+  --m-vales: #a463f2;
+  --m-recompensas: #d67d12;
+  --m-segundos: #e8508f;
+  --m-sello: #1fa3b8;
+  --m-reputacion: #8a93a6;
+  --sombra: 0 20px 60px rgb(0 0 0 / 0.6);
+  --letra: "Mona Sans Variable", system-ui, sans-serif;
+  --mono: "JetBrains Mono Variable", ui-monospace, Consolas, monospace;
+  --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+  color-scheme: dark;
+}
+:root[data-tema="claro"] {
+  --fondo: #ffffff;
+  --lateral: #f6f6f7;
+  --panel: #ffffff;
+  --panel-2: #f1f1f3;
+  --panel-3: #e4e4e8;
+  --linea: #e2e2e6;
+  --linea-2: #c4c4cc;
+  --texto: #0d0d10;
+  --suave: #5b5b66;
+  --marca: #2358e0;
+  --marca-alta: #1b49c2;
+  --marca-texto: #1f4fd1;
+  --bien: #0b7a4b;
+  --mal: #c02c36;
+  --espera: #8f5a00;
+  --m-tratos: #2563eb;
+  --m-tandas: #0f8a5f;
+  --m-vales: #8b3fe0;
+  --m-recompensas: #c26a0a;
+  --m-segundos: #d13a78;
+  --m-sello: #0e7d8f;
+  --m-reputacion: #5d6678;
+  --sombra: 0 20px 60px rgb(20 20 40 / 0.16);
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+html {
+  background: var(--fondo);
+  color: var(--texto);
+  font: 400 0.9375rem/1.55 var(--letra);
+  scrollbar-color: var(--linea-2) transparent;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  min-height: 100svh;
+  overflow-x: clip;
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 620;
+  line-height: 1.2;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+:focus-visible {
+  outline: 2px solid var(--marca-alta);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+::selection {
+  background: var(--marca);
+  color: #fff;
+}
+code,
+.mono {
+  font-family: var(--mono);
+  font-size: 0.92em;
+  font-variant-ligatures: none;
+}
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.6rem;
+  padding: 0.5rem 1.05rem;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--marca);
+  color: #fff;
+  font-weight: 560;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.18s, border-color 0.18s, transform 0.18s;
+}
+.boton:hover {
+  background: var(--marca-alta);
+}
+.boton:active {
+  transform: translateY(1px);
+}
+.boton:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.boton.claro {
+  background: var(--panel-2);
+  border-color: var(--linea-2);
+  color: var(--texto);
+}
+.boton.claro:hover {
+  background: var(--panel-3);
+}
+.boton.fantasma {
+  background: transparent;
+  color: var(--suave);
+}
+.boton.fantasma:hover {
+  background: var(--panel-2);
+  color: var(--texto);
+}
+.boton.chico {
+  min-height: 2.1rem;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.875rem;
+}
+.boton svg {
+  flex: none;
+}
+
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.15rem;
+  font-weight: 680;
+  font-stretch: 112%;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Paso de la portada a la consola: el nodo se abre desde el centro. */
+::view-transition-old(root) {
+  animation: se-va 0.28s ease-in both;
+}
+::view-transition-new(root) {
+  animation: se-abre 0.62s cubic-bezier(0.7, 0, 0.15, 1) both;
+}
+@keyframes se-va {
+  to {
+    opacity: 0.35;
+    transform: scale(0.985);
+  }
+}
+@keyframes se-abre {
+  from {
+    clip-path: circle(0 at 50% 42%);
+  }
+  to {
+    clip-path: circle(120% at 50% 42%);
+  }
+}
