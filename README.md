@@ -45,6 +45,7 @@ Port 5611 serves a fake copy of the site, so you can watch the contract reject i
 |---|---|
 | `npm start` | Builds and starts everything |
 | `npm test` | 46 contract tests |
+| `npm run test:navegador` | Walks through the built system in Chrome or Edge |
 | `npm run typecheck` | Checks types |
 | `npm run ipfs` | Packs the site into `salida/kriptonodo.car` and computes its CID, without uploading it |
 | `npm run desplegar` | Deploys the contracts to Base Sepolia or Polygon Amoy |

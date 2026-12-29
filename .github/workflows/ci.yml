@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contratos:
+    name: Contratos (Solidity)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/cache@v6
+        with:
+          path: web/public/circuito
+          key: circuito-${{ hashFiles('scripts/circuito.json') }}
+      - run: npm ci
+      - run: npm run contratos
+      - name: Las interfaces publicadas salen de estos contratos
+        run: node scripts/abis.ts && git diff --exit-code compartido/abis.ts
+      - run: node scripts/circuito.ts
+      - run: npm test
+
+  web:
+    name: Web (TypeScript)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Dependencias sin vulnerabilidades conocidas
+        run: npm audit --audit-level=high
+
+  sistema:
+    name: Sistema completo (navegador)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/cache@v6
+        with:
+          path: web/public/circuito
+          key: circuito-${{ hashFiles('scripts/circuito.json') }}
+      - run: npm ci
+      - run: npm run build
+      - run: npm run ipfs
+      - run: npm run test:navegador

@@ -36,3 +36,7 @@ En la instalación local, los tres verificadores corren en la misma computadora.
 ## Qué cubren las pruebas
 
 46 pruebas de contratos: reglas de cada módulo, firmas desde sitios clonados, pruebas de reputación alteradas y tandas con gente que falla al azar, donde se comprueba que no se crea ni se pierde dinero.
+
+Aparte, un recorrido en un navegador real revisa que el servidor no entregue archivos ajenos al sitio, que un escrow no pague con la API caída, que cerrar la pestaña corte el cobro y que una copia del sitio no pueda mover dinero.
+
+Todo eso corre en cada cambio. Las dependencias con vulnerabilidades conocidas se corrigen con versiones fijas en `overrides`, dentro de `package.json`.

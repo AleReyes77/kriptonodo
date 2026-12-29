@@ -45,6 +45,7 @@ En el puerto 5611 corre una copia falsa del sitio, para ver cómo el contrato re
 |---|---|
 | `npm start` | Construye y arranca todo |
 | `npm test` | 46 pruebas de los contratos |
+| `npm run test:navegador` | Recorre el sistema ya construido en Chrome o Edge |
 | `npm run typecheck` | Revisa los tipos |
 | `npm run ipfs` | Empaqueta el sitio en `salida/kriptonodo.car` y calcula su CID, sin subirlo |
 | `npm run desplegar` | Publica los contratos en Base Sepolia o Polygon Amoy |
