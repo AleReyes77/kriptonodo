@@ -7,7 +7,9 @@ import { config, local } from "./config.ts";
 import { estaticos } from "./estaticos.ts";
 import { Indice } from "./indice.ts";
 import { Latidos } from "./latidos.ts";
+import { limpiarGrupos } from "./grupos.ts";
 import { conectar } from "./red.ts";
+import { Recursos } from "./recursos.ts";
 import { rutas } from "./rutas.ts";
 import { Vecinos } from "./vecinos.ts";
 import { Verificador } from "./verificar.ts";
@@ -25,12 +27,13 @@ const red = await conectar(() => {});
 
 const archivos = new Archivos(config.datos);
 const verificador = new Verificador(red, archivos);
+const recursos = new Recursos(red, config.datos);
 let vecinos: Vecinos | undefined;
 if (local) {
   const manifiesto = JSON.parse(readFileSync(`${SITIO}/manifiesto.json`, "utf8")) as Manifiesto;
   await red.enviar("sello", "registrar", ["KriptoNodo", await raizDe(manifiesto), "", origenes]);
   vecinos = new Vecinos(red);
-  await vecinos.sembrar(verificador);
+  await vecinos.sembrar(verificador, recursos);
   vecinos.empezar();
 }
 
@@ -46,8 +49,17 @@ setInterval(async () => {
   repasando = false;
 }, local ? 5_000 : 60_000).unref();
 
+// Quien rompió una promesa o dejó de programar sale de su grupo, para que las pruebas digan la verdad.
+let limpiando = false;
+setInterval(async () => {
+  if (limpiando) return;
+  limpiando = true;
+  await limpiarGrupos(red, indice).catch(() => {});
+  limpiando = false;
+}, local ? 4_000 : 600_000).unref();
+
 const app = new Hono();
-app.route("/", rutas({ red, verificador, archivos, latidos, indice, vecinos }));
+app.route("/", rutas({ red, verificador, archivos, latidos, indice, recursos, vecinos }));
 app.get("*", estaticos(SITIO));
 
 serve({ fetch: app.fetch, port: config.puerto, hostname: config.anfitrion }, () => {
@@ -64,7 +76,7 @@ serve({ fetch: app.fetch, port: config.puerto, hostname: config.anfitrion }, () 
 // Una copia del sitio en otra dirección, con el guardia de la página arrancado, como haría un estafador.
 if (local) {
   const clon = new Hono();
-  clon.route("/", rutas({ red, verificador, archivos, latidos, indice, vecinos }));
+  clon.route("/", rutas({ red, verificador, archivos, latidos, indice, recursos, vecinos }));
   clon.get("*", estaticos(SITIO, (ruta, datos) =>
     ruta === "index.html"
       ? Buffer.from(datos.toString("utf8").replace("<html ", '<html data-clon="si" '))

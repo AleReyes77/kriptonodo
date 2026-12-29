@@ -16,11 +16,13 @@ Funciona completo en tu computadora con una red simulada y dinero de prueba. No 
 | **Pagos sin conexión** | Pagar donde no hay internet | Un vale firmado pasa de una pantalla a otra por código QR o texto. Se liquida solo cuando cualquiera de los dos recupera la conexión |
 | **Pago por segundo** | Usar un servicio sin mensualidad | Pones un tope y firmas el tiempo que de verdad usas. Al cerrar o esconder la pestaña el cobro se corta y el resto vuelve |
 | **Integridad web** | Páginas clonadas que roban firmas | Cada firma incluye el dominio y la huella del código. El contrato rechaza las que no coinciden con el registro |
-| **Reputación** | Demostrar que cumples sin dar tu identidad | Prueba de conocimiento cero: demuestras que estás en el grupo de quienes cumplen, sin decir cuál eres |
+| **Reputación** | Demostrar que cumples sin dar tu identidad | Prueba de conocimiento cero: demuestras que estás en el grupo de quienes cumplen, sin decir cuál eres. Hay dos: quien cumple a tiempo y quien programa de forma activa |
+| **Crédito** | Pedir prestado sin documentos ni tarjeta | Alguien deposita un préstamo con sus condiciones. Quien demuestra su reputación lo recibe al instante, desde una cuenta que no dice quién es. Si no paga, pierde la garantía y queda anotado |
+| **Accesos** | Contenido y herramientas para quien se lo ganó | La misma prueba abre una guía, un archivo o una herramienta durante unos días, sin registro y sin que quien publica sepa quién entró |
 | **Tandas** | Cuchubales donde nadie puede irse con el dinero | Todos ven cada aporte. En la modalidad blindada, a quien cobra temprano se le aparta lo que todavía debe |
 | **Recompensas** | Premios pequeños por errores de código abierto | La primera solución fusionada cobra al instante |
 
-Los siete comparten la misma cuenta, el mismo saldo y el mismo historial: lo que cumples en uno cuenta como reputación en los demás.
+Los nueve comparten la misma cuenta, el mismo saldo y el mismo historial: lo que cumples en uno cuenta como reputación en los demás.
 
 ## Empezar
 
@@ -44,7 +46,7 @@ En el puerto 5611 corre una copia falsa del sitio, para ver cómo el contrato re
 | Comando | Qué hace |
 |---|---|
 | `npm start` | Construye y arranca todo |
-| `npm test` | 46 pruebas de los contratos |
+| `npm test` | 62 pruebas de los contratos y del contenido protegido |
 | `npm run test:navegador` | Recorre el sistema ya construido en Chrome o Edge |
 | `npm run typecheck` | Revisa los tipos |
 | `npm run ipfs` | Empaqueta el sitio en `salida/kriptonodo.car` y calcula su CID, sin subirlo |

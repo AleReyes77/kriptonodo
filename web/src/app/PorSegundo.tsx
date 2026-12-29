@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import { avisar, estado, useCuenta, useLectura } from "../nucleo/estado.ts";
 import { explicar } from "../nucleo/errores.ts";
-import { dinero, igual, leerMonto, nombreDe, reloj } from "../nucleo/formato.ts";
+import { corta, dinero, igual, leerMonto, reloj } from "../nucleo/formato.ts";
 import { operar, permiso } from "../nucleo/operar.ts";
 import { api, leer, leerTodos } from "../nucleo/red.ts";
 import { probar, useIdentidad } from "../nucleo/identidad.ts";
 import { costoDe, empezar, nuevaLlave, pausar, sesion, terminar } from "../nucleo/sesion.ts";
-import { Accion, Cabecera, CampoMonto, CampoTexto, Cargando, Estado, Interruptor, Lineas, Panel, Persona, Riel, Vacio } from "../piezas/piezas.tsx";
-import { colorDe } from "./modulos.ts";
+import { Accion, Cabecera, CampoMonto, CampoTexto, Cargando, Estado, Interruptor, Lineas, Opciones, Panel, Persona, Riel, Vacio } from "../piezas/piezas.tsx";
+import { colorDe, NIVELES } from "./modulos.ts";
 import { Registro } from "./Resumen.tsx";
 import type { Servicio } from "./tipos.ts";
 
@@ -65,7 +65,7 @@ function Tarjeta({ id, s }: { id: bigint; s: Servicio }) {
   const c = useCuenta()!;
   const mio = igual(s.proveedor, c.direccion);
   const [tope, setTope] = useState("1");
-  const { mia } = useIdentidad(0);
+  const { mia } = useIdentidad(s.nivel);
   const [conRep, setConRep] = useState(false);
   const m = leerMonto(tope);
   const usa = conRep && Boolean(mia);
@@ -82,7 +82,7 @@ function Tarjeta({ id, s }: { id: bigint; s: Servicio }) {
           ? {
               contrato: "segundos",
               funcion: "abrirConReputacion",
-              args: [id, m, llave.address, await probar(0, await leer<bigint>("segundos", "alcanceDeHoy", [id]), c.direccion)],
+              args: [id, m, llave.address, await probar(s.nivel, await leer<bigint>("segundos", "alcanceDeHoy", [id]), c.direccion)],
             }
           : { contrato: "segundos", funcion: "abrir", args: [id, m, llave.address] },
       ],
@@ -92,7 +92,7 @@ function Tarjeta({ id, s }: { id: bigint; s: Servicio }) {
           ["Precio", `${porMinuto(tarifa)} por minuto`],
           ["Tope", dinero(m)],
           ["Dura hasta", reloj(Number((m * 3600n) / tarifa))],
-          ...(usa ? [["Reputación", "Demuestras que cumples sin decir quién eres"] as [string, string]] : []),
+          ...(usa ? [["Demuestras", `${NIVELES[s.nivel]}, sin decir quién eres`] as [string, string]] : []),
         ],
         nota: "Lo que no uses vuelve a tu cuenta al cerrar.",
         boton: "Empezar",
@@ -113,7 +113,7 @@ function Tarjeta({ id, s }: { id: bigint; s: Servicio }) {
           datos={[
             ["Proveedor", <Persona key="p" d={s.proveedor} />],
             ["Tarifa", `${dinero(s.tarifaHora)} por hora`],
-            ["Descuento con reputación", s.descuento ? `${s.descuento / 100}%` : "No ofrece"],
+            ["Descuento con reputación", s.descuento ? `${s.descuento / 100}% si demuestras «${NIVELES[s.nivel]}»` : "No ofrece"],
             ["Estado", <Estado key="e" tono={s.activo ? "bien" : "neutro"}>{s.activo ? "Disponible" : "En pausa"}</Estado>],
           ]}
         />
@@ -138,7 +138,7 @@ function Tarjeta({ id, s }: { id: bigint; s: Servicio }) {
                 />
               ) : (
                 <p className="nota">
-                  Con buena reputación cuesta {s.descuento / 100}% menos. <a href="#/app/reputacion">Ver cómo se consigue</a>
+                  Si demuestras «{NIVELES[s.nivel]}» cuesta {s.descuento / 100}% menos. <a href="#/app/reputacion">Ver cómo se consigue</a>
                 </p>
               ))}
             <Accion hacer={abrir}>Abrir sesión</Accion>
@@ -284,6 +284,7 @@ function Publicar() {
   const [detalle, setDetalle] = useState("");
   const [tarifa, setTarifa] = useState("");
   const [rebaja, setRebaja] = useState("0");
+  const [nivel, setNivel] = useState<"0" | "1">("0");
   const m = leerMonto(tarifa);
   const r = Number(rebaja);
   const bien = nombre.trim() && m && r >= 0 && r <= 90;
@@ -300,17 +301,23 @@ function Publicar() {
           <CampoMonto nombre="Precio por hora" valor={tarifa} poner={setTarifa} ayuda={m ? `${porMinuto(m)} por minuto` : undefined} />
           <CampoTexto nombre="Descuento con reputación (%)" valor={rebaja} poner={setRebaja} inputMode="numeric" error={r >= 0 && r <= 90 ? null : "Entre 0 y 90"} />
         </div>
+        {r > 0 && (
+          <div className="campo">
+            <span className="rotulo">Quién recibe el descuento</span>
+            <Opciones nombre="Quién recibe el descuento" valor={nivel} poner={setNivel} opciones={[["0", "Quien cumple a tiempo"], ["1", "Quien desarrolla"]]} />
+          </div>
+        )}
         <Accion
           disabled={!bien}
           hacer={async () => {
-            const listo = await operar(c, [{ contrato: "segundos", funcion: "publicar", args: [relevo, nombre.trim(), detalle.trim(), m!, Math.round(r * 100)] }], {
+            const listo = await operar(c, [{ contrato: "segundos", funcion: "publicar", args: [relevo, nombre.trim(), detalle.trim(), m!, Math.round(r * 100), Number(nivel)] }], {
               titulo: "Publicar tu servicio",
               lineas: [
                 ["Servicio", nombre.trim()],
                 ["Precio", `${dinero(m!)} por hora`],
-                ["Descuento con reputación", `${r}%`],
+                ["Descuento con reputación", r ? `${r}% a quien demuestre «${NIVELES[Number(nivel)]}»` : "Ninguno"],
               ],
-              nota: `El servidor de KriptoNodo (${nombreDe(relevo)}) cuenta los segundos firmados y cierra cada sesión. Nunca puede cobrar más de lo que firmó quien te usa.`,
+              nota: `El servidor de KriptoNodo (${corta(relevo)}) cuenta los segundos firmados y cierra cada sesión. Nunca puede cobrar más de lo que firmó quien te usa.`,
               boton: "Publicar",
               hecho: "Servicio publicado",
             });

@@ -13,7 +13,7 @@ export type Suceso = {
   hash: Hex;
   t: number;
 };
-export type ModuloConFondos = "tratos" | "tandas" | "vales" | "recompensas" | "segundos";
+export type ModuloConFondos = "tratos" | "tandas" | "vales" | "recompensas" | "segundos" | "credito";
 export type Fondos = Record<ModuloConFondos, string>;
 export type Punto = Fondos & { t: number };
 export type Actividad = { bloque: string; total: number; sucesos: Suceso[]; fondos: Fondos; serie: Punto[] };
@@ -62,6 +62,15 @@ export function contar(s: Pick<Suceso, "modulo" | "evento" | "datos">): Lectura 
     VersionPublicada: () => ({ texto: `Versión ${d.version} del sitio ${d.id} publicada` }),
     OrigenCambiado: () => ({ texto: `Dominio ${d.origen} ${d.permitido ? "autorizado" : "retirado"}` }),
     SitioDetenido: () => ({ texto: d.detenido ? `Sitio ${d.id} detenido` : `Sitio ${d.id} reanudado` }),
+    OfertaPublicada: () => ({ texto: `Oferta de crédito ${d.id} para ${d.cupos} ${Number(d.cupos) === 1 ? "persona" : "personas"}`, monto: BigInt(d.monto) * BigInt(d.cupos), signo: "entra" }),
+    OfertaRetirada: () => ({ texto: `Oferta de crédito ${d.id} retirada`, monto: monto(d.devuelto), signo: "sale" }),
+    PrestamoEntregado: () => ({ texto: `Préstamo ${d.id} entregado con reputación`, monto: monto(d.monto), signo: "sale" }),
+    Abono: () => ({ texto: `Pago al préstamo ${d.id}`, monto: monto(d.monto) }),
+    PrestamoPagado: () => ({ texto: `Préstamo ${d.id} pagado ${d.aTiempo ? "a tiempo" : "tarde"}` }),
+    PrestamoVencido: () => ({ texto: `Préstamo ${d.id} vencido sin pagar`, monto: monto(d.falta) }),
+    RecursoPublicado: () => ({ texto: `Acceso publicado: ${d.nombre}` }),
+    RecursoCambiado: () => ({ texto: `Acceso ${d.id} ${d.activo ? "actualizado" : "en pausa"}` }),
+    PaseEntregado: () => ({ texto: `Pase entregado para el acceso ${d.id}` }),
     CuentaCreada: () => ({ texto: "Cuenta inteligente creada" }),
     TandaCreada: () => ({ texto: `Tanda creada: ${d.nombre}` }),
     Entro: () => ({ texto: `Ingreso a la tanda ${d.id}, lugar ${d.lugar}` }),
@@ -83,6 +92,9 @@ export function rutaDe(s: Suceso): string | undefined {
   if (s.modulo === "tandas") return `tandas/${id}`;
   if (s.modulo === "recompensas") return "recompensas";
   if (s.modulo === "segundos") return "por-segundo";
+  if (s.modulo === "credito") return "credito";
+  if (s.modulo === "accesos") return "accesos";
+  if (s.modulo === "reputacion") return "reputacion";
   if (s.modulo === "sello") return "integridad";
   return undefined;
 }

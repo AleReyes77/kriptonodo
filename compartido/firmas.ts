@@ -230,4 +230,5 @@ export const NOMBRES = {
   segundos: "Pago por segundo KriptoNodo",
   verificadores: "Verificadores KriptoNodo",
   acceso: "Archivos KriptoNodo",
+  accesos: "Accesos KriptoNodo",
 } as const;

@@ -28,7 +28,7 @@ import {
 import { meter, sacar } from "./baul.ts";
 import { avisar, estado, latir } from "./estado.ts";
 import { raizParaFirmar } from "./guardia.ts";
-import { ahora, api, cadena, dirDe, leer, publico, type Contrato } from "./red.ts";
+import { api, cadena, dirDe, horaDeLaRed, leer, publico, type Contrato } from "./red.ts";
 
 export type Cuenta = {
   id: string;
@@ -280,8 +280,11 @@ export async function enviar(c: Cuenta, pasos: Paso[]): Promise<void> {
   }
 
   const raiz = raizParaFirmar();
-  const nonce = await publico().readContract({ address: c.direccion, abi: abis.cuenta, functionName: "nonce" });
-  const plazo = BigInt(ahora() + 600);
+  const [nonce, hora] = await Promise.all([
+    publico().readContract({ address: c.direccion, abi: abis.cuenta, functionName: "nonce" }),
+    horaDeLaRed(),
+  ]);
+  const plazo = BigInt(hora + 600);
   const firma = await firmarHuella(await llaveDe(c), raiz, huellaOrden(c.direccion, cadena.id, llamadas, nonce, plazo));
   await api("/relevo", { cuenta: c.direccion, llamadas, plazo, firma });
 }

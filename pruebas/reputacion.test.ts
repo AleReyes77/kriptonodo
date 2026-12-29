@@ -19,7 +19,7 @@ before(async () => {
   circuito = await traerCircuito();
   m = await montar();
   await m.fondear(1, 2, 3, NUEVA);
-  await m.hacer(5, "segundos", "publicar", [m.cuentas[6], "Taller", "", USD(10), 2000]);
+  await m.hacer(5, "segundos", "publicar", [m.cuentas[6], "Taller", "", USD(10), 2000, 0]);
 });
 
 // La librería deja hilos de cálculo abiertos.
@@ -99,6 +99,7 @@ test("quien rompe una promesa sale del grupo y sus pruebas dejan de servir", asy
 
   const antes = await miembros();
   await m.hacer(4, "reputacion", "sacar", [CUMPLIDOR, m.cuentas[3], hermanosDe(antes, identidades[2].commitment)]);
+  assert.equal(await m.leer("reputacion", "tamano", [CUMPLIDOR]), 2n);
   assert.equal(await rechazo(m.hacer(3, "reputacion", "entrar", [CUMPLIDOR, 77n])), "NoCumpleLosRequisitos");
   await m.avanzar(16 * 60);
   const alcance = await m.leer<bigint>("segundos", "alcanceDeHoy", [1n]);

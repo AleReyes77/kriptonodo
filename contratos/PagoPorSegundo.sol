@@ -20,6 +20,7 @@ contract PagoPorSegundo is EIP712 {
         address operador;
         uint128 tarifaHora;
         uint16 descuento;
+        uint8 nivel;
         bool activo;
         string nombre;
         string detalle;
@@ -67,23 +68,26 @@ contract PagoPorSegundo is EIP712 {
     }
 
     /// @param operador Quien lleva el conteo y puede cerrar sesiones por el proveedor.
-    /// @param descuento Rebaja en puntos básicos para quien demuestre buena reputación (2000 = 20 %).
+    /// @param descuento Rebaja en puntos básicos para quien demuestre reputación (2000 = 20 %).
+    /// @param nivel Qué reputación da la rebaja: 0, cumplir a tiempo; 1, desarrollo activo.
     function publicar(
         address operador,
         string calldata nombre,
         string calldata detalle,
         uint128 tarifaHora,
-        uint16 descuento
+        uint16 descuento,
+        uint8 nivel
     ) external returns (uint256 id) {
         if (
             tarifaHora == 0 ||
             descuento > DESCUENTO_MAXIMO ||
+            nivel > REPUTACION.CONSTRUCTOR() ||
             bytes(nombre).length == 0 ||
             bytes(nombre).length > 80 ||
             bytes(detalle).length > 600
         ) revert DatosInvalidos();
         id = ++totalServicios;
-        _servicios[id] = Servicio(msg.sender, operador, tarifaHora, descuento, true, nombre, detalle);
+        _servicios[id] = Servicio(msg.sender, operador, tarifaHora, descuento, nivel, true, nombre, detalle);
         emit ServicioPublicado(id, msg.sender, nombre, tarifaHora);
     }
 
@@ -103,7 +107,7 @@ contract PagoPorSegundo is EIP712 {
         return _abrir(servicio, tope, llave, _servicios[servicio].tarifaHora);
     }
 
-    /// @notice Igual que abrir, con la tarifa rebajada para quien demuestra que siempre cumple.
+    /// @notice Igual que abrir, con la tarifa rebajada para quien demuestra la reputación que pide el servicio.
     function abrirConReputacion(
         uint256 servicio,
         uint128 tope,
@@ -113,7 +117,7 @@ contract PagoPorSegundo is EIP712 {
         Servicio storage s = _servicios[servicio];
         uint256 rebajada = (uint256(s.tarifaHora) * (10_000 - s.descuento)) / 10_000;
         id = _abrir(servicio, tope, llave, uint128(rebajada));
-        REPUTACION.comprobar(0, alcanceDeHoy(servicio), msg.sender, prueba);
+        REPUTACION.comprobar(s.nivel, alcanceDeHoy(servicio), msg.sender, prueba);
     }
 
     /// @notice Una identidad puede pedir la rebaja una vez al día en cada servicio.

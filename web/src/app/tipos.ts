@@ -55,7 +55,32 @@ export type Servicio = {
   operador: Address;
   tarifaHora: bigint;
   descuento: number;
+  nivel: number;
   activo: boolean;
   nombre: string;
   detalle: string;
 };
+export type Oferta = {
+  presta: Address;
+  monto: bigint;
+  cargo: bigint;
+  garantia: bigint;
+  plazo: number;
+  disponibles: number;
+  nivel: number;
+  nota: string;
+};
+/** Estado: 0 activo, 1 pagado, 2 vencido y sin saldar, 3 saldado después de vencer. */
+export type Prestamo = {
+  oferta: bigint;
+  presta: Address;
+  debe: Address;
+  monto: bigint;
+  total: bigint;
+  garantia: bigint;
+  pagado: bigint;
+  vence: bigint;
+  estado: number;
+};
+/** El contrato da un día de gracia antes de aceptar que alguien no pagó. */
+export const VENCE_CON_GRACIA = (vence: bigint) => Number(vence) + 86_400;

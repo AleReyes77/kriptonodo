@@ -27,9 +27,11 @@ import { cambiarTema, tema } from "../nucleo/tema.ts";
 import { cargarVales, sincronizar } from "../nucleo/vales.ts";
 import { Marca } from "../piezas/Marca.tsx";
 import { Accion, Avatar, Cargando, Lineas, Panel } from "../piezas/piezas.tsx";
+import { Accesos } from "./Accesos.tsx";
 import { Actividad } from "./Actividad.tsx";
 import { Banco } from "./Banco.tsx";
 import { Contratos } from "./Contratos.tsx";
+import { Credito } from "./Credito.tsx";
 import { Entrar, MiCuenta } from "./Cuenta.tsx";
 import { Escrow } from "./Escrow.tsx";
 import { Integridad } from "./Integridad.tsx";
@@ -50,6 +52,8 @@ const PRIVADAS: Record<string, Pantalla> = {
   "sin-conexion": SinConexion,
   "por-segundo": PorSegundo,
   reputacion: Reputacion,
+  credito: Credito,
+  accesos: Accesos,
   tandas: Tandas,
   recompensas: Recompensas,
   cuenta: MiCuenta,
@@ -222,7 +226,7 @@ function Lateral({ seccion, salir, abrirBanco }: { seccion: string; salir: () =>
           <Enlace ruta="actividad" nombre="Actividad" Icono={Activity} />
           <Enlace ruta="contratos" nombre="Contratos" Icono={FileCode2} />
         </ul>
-        {(["Pagos", "Seguridad", "Comunidad"] as const).map((g) => (
+        {(["Pagos", "Reputación", "Comunidad", "Seguridad"] as const).map((g) => (
           <div key={g}>
             <h2>{g}</h2>
             <ul>

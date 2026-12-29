@@ -96,7 +96,7 @@ const latido = (sesion: bigint, segundos: bigint, quien = llave): Promise<Hex> =
 
 async function abrir(tope: number) {
   if ((await m.leer("segundos", "totalServicios")) === 0n) {
-    await m.hacer(5, "segundos", "publicar", [m.cuentas[6], "Curso de contratos", "", USD(3.6), 2000]);
+    await m.hacer(5, "segundos", "publicar", [m.cuentas[6], "Curso de contratos", "", USD(3.6), 2000, 0]);
   }
   await m.hacer(1, "segundos", "abrir", [1n, USD(tope), llave.address]);
   return m.leer<bigint>("segundos", "totalSesiones");

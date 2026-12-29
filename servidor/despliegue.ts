@@ -14,6 +14,8 @@ export type Direcciones = {
   segundos: Address;
   recompensas: Address;
   tandas: Address;
+  credito: Address;
+  accesos: Address;
 };
 
 export type Billetera = WalletClient<Transport, Chain, Account>;
@@ -88,15 +90,20 @@ export async function desplegar(
   const segundos = await publicar("contratos/PagoPorSegundo.sol/PagoPorSegundo", [dolar, reputacion]);
   const recompensas = await publicar("contratos/Recompensas.sol/Recompensas", [dolar, reputacion, verificadores]);
   const tandas = await publicar("contratos/Tandas.sol/Tandas", [dolar, reputacion]);
+  const credito = await publicar("contratos/Credito.sol/Credito", [dolar, reputacion]);
+  const accesos = await publicar("contratos/Accesos.sol/Accesos", [reputacion]);
 
   await esperar(
     await billetera.writeContract({
       address: reputacion,
       abi: artefacto("contratos/Reputacion.sol/Reputacion").abi,
       functionName: "conectar",
-      args: [[tratos, vales, segundos, recompensas, tandas]],
+      args: [[tratos, vales, segundos, recompensas, tandas, credito, accesos]],
     }),
   );
 
-  return { dolar, sello, fabrica, semaforo, reputacion, verificadores, tratos, vales, segundos, recompensas, tandas };
+  return {
+    dolar, sello, fabrica, semaforo, reputacion, verificadores,
+    tratos, vales, segundos, recompensas, tandas, credito, accesos,
+  };
 }

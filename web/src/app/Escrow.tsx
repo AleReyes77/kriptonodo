@@ -10,7 +10,7 @@ import { buscarPersona, cuando, dinero, igual, leerMonto, nombreDe } from "../nu
 import { confirmar, cumplir, operar, permiso } from "../nucleo/operar.ts";
 import { useActividad } from "../nucleo/actividad.ts";
 import { usePosiciones } from "../nucleo/pendientes.ts";
-import { ahora, api, dirDe, leer } from "../nucleo/red.ts";
+import { ahora, api, dirDe, horaDeLaRed, leer } from "../nucleo/red.ts";
 import { Accion, Cabecera, Campo, CampoMonto, CampoPersona, CampoTexto, Cargando, Dato, Estado, Lineas, Panel, Persona, Riel, Vacio } from "../piezas/piezas.tsx";
 import { colorDe } from "./modulos.ts";
 import { Posiciones, Registro } from "./Resumen.tsx";
@@ -417,7 +417,7 @@ function AccionesDeTramo({ c, id, n, x, titulo, soyCliente, soyTrabajador }: Pro
 // ——— Archivos: se cifran aquí, y la llave solo sale al cobrar ———
 
 async function permisoDeArchivo(c: Cuenta, accion: "subir" | "bajar", id: bigint, n: number) {
-  const vence = BigInt(ahora() + 600);
+  const vence = BigInt((await horaDeLaRed()) + 600);
   const firma = await firmarTipado(c, dominio(NOMBRES.acceso, estado.ver().info!.cadena.id, dirDe("tratos")), TIPO_ACCESO, "Acceso", {
     accion,
     trato: id,

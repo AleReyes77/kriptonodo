@@ -1,6 +1,7 @@
 // Lee los eventos de los contratos a medida que ocurren y los deja listos para consultar.
 import { decodeEventLog, type Abi, type Address, type Hex, type Log } from "viem";
 import { abis } from "../compartido/abis.ts";
+import { reconstruir } from "../compartido/reputacion.ts";
 import type { Contrato, Red } from "./red.ts";
 
 export type Suceso = {
@@ -14,10 +15,13 @@ export type Suceso = {
   t: number;
 };
 
-const MODULOS = ["tratos", "vales", "segundos", "recompensas", "tandas"] as const;
+const MODULOS = ["tratos", "vales", "segundos", "recompensas", "tandas", "credito"] as const;
 type Modulo = (typeof MODULOS)[number];
 /** Cuánto había en cada módulo en un momento dado. */
 type Punto = Record<Modulo, bigint> & { t: number };
+/** Una promesa anotada en el historial público de alguien. */
+export type Promesa = { conQuien: Address; clase: number; cumplida: boolean };
+type Movimiento = Parameters<typeof reconstruir>[0][number] & { args: { nivel: number } };
 const MAXIMO = 5000;
 const TROZO = 2000n;
 
@@ -28,6 +32,8 @@ export class Indice {
   private readonly fondos = Object.fromEntries(MODULOS.map((m) => [m, 0n])) as Record<Modulo, bigint>;
   private sucesos: Suceso[] = [];
   private serie: Punto[] = [];
+  private movimientos: Movimiento[] = [];
+  private readonly promesas = new Map<string, Promesa[]>();
   private siguiente: bigint;
   private contador = 0;
   private enCurso?: Promise<void>;
@@ -36,7 +42,7 @@ export class Indice {
     this.red = red;
     this.siguiente = red.desdeBloque;
     this.contratos = new Map(
-      (["dolar", "sello", "fabrica", "reputacion", ...MODULOS] as Contrato[]).map((c) => [red.dir[c].toLowerCase(), c]),
+      (["dolar", "sello", "fabrica", "reputacion", "accesos", ...MODULOS] as Contrato[]).map((c) => [red.dir[c].toLowerCase(), c]),
     );
   }
 
@@ -103,8 +109,17 @@ export class Indice {
       if (cambio) this.serie.push({ t, ...this.fondos });
       return;
     }
-    // Estos repiten lo que ya cuenta otro evento de la misma operación.
-    if (e.eventName === "PromesaAnotada" || e.eventName === "EIP712DomainChanged" || !e.eventName) return;
+    if (e.eventName === "EntroAlGrupo" || e.eventName === "SalioDelGrupo") {
+      this.movimientos.push({ eventName: e.eventName, args: datos as { nivel: number; compromiso: bigint } });
+    }
+    if (e.eventName === "PromesaAnotada") {
+      const { quien, conQuien, clase, cumplida } = datos as Promesa & { quien: string };
+      const suyas = this.promesas.get(quien.toLowerCase()) ?? [];
+      suyas.push({ conQuien, clase, cumplida });
+      this.promesas.set(quien.toLowerCase(), suyas);
+      return; // repite lo que ya cuenta otro evento de la misma operación
+    }
+    if (e.eventName === "EIP712DomainChanged" || !e.eventName) return;
     this.sucesos.push({
       n: ++this.contador,
       modulo,
@@ -116,6 +131,19 @@ export class Indice {
       t,
     });
     if (this.sucesos.length > MAXIMO) this.sucesos = this.sucesos.slice(-MAXIMO);
+  }
+
+  /** Miembros de un grupo de reputación, en el orden del árbol. Quien los use lo comprueba contra el contrato. */
+  miembros(nivel: number): bigint[] {
+    return reconstruir(this.movimientos.filter((m) => m.args.nivel === nivel));
+  }
+
+  promesasDe(quien: string): Promesa[] {
+    return this.promesas.get(quien.toLowerCase()) ?? [];
+  }
+
+  conHistorial(): Address[] {
+    return [...this.promesas.keys()] as Address[];
   }
 
   /** Hasta `puntos` valores repartidos en el tiempo: el último de cada tramo. */

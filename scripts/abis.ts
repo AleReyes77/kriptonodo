@@ -13,6 +13,8 @@ const contratos: Record<string, string> = {
   segundos: "PagoPorSegundo.sol/PagoPorSegundo",
   recompensas: "Recompensas.sol/Recompensas",
   tandas: "Tandas.sol/Tandas",
+  credito: "Credito.sol/Credito",
+  accesos: "Accesos.sol/Accesos",
 };
 
 type Entrada = { type: string; name?: string; internalType?: string };
